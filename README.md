@@ -15,7 +15,7 @@ A 3D arrow puzzle for Android and iOS. Tap an arrow to slide it off the board. I
 - **English and Hindi.**
 - **Offline**, with no ads, no purchases and no data collection.
 
-[Privacy policy](https://codewithbhai.github.io/Arrow-Escape/privacy.html) | [Terms and conditions](https://codewithbhai.github.io/Arrow-Escape/)
+[Privacy policy](https://codewithbhai.github.io/Arrow-Escape/privacy.html) | [Terms and conditions](https://codewithbhai.github.io/Arrow-Escape/terms.html)
 
 ## Run it
 

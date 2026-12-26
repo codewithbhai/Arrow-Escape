@@ -142,6 +142,7 @@ First release: six worlds, 120 levels and more after that, plus daily, cube, rus
 Google Play asks for a link to a privacy policy. Both pages come from the `docs` folder:
 
 - Privacy policy: https://codewithbhai.github.io/Arrow-Escape/privacy.html
-- Terms and conditions: https://codewithbhai.github.io/Arrow-Escape/
+- Terms and conditions: https://codewithbhai.github.io/Arrow-Escape/terms.html
+- Both on one page: https://codewithbhai.github.io/Arrow-Escape/
 
 The pages send questions to the developer contact address on the game's Google Play page, so fill in that address in Play Console.
