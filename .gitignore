@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-single
+.DS_Store
+*.log
+*.keystore
+*.jks
+android/app/build
+android/build
+android/.gradle
+android/local.properties
+ios/App/build
+ios/DerivedData
+signing
+*.aab
