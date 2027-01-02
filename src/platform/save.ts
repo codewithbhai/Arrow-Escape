@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import type { Mechanic, Mode } from '../core/levels';
+import type { FormId } from '../data/forms';
 import type { SkinId } from '../data/skins';
 import type { ThemeId } from '../data/themes';
 
@@ -16,7 +17,7 @@ export interface ResumeState {
 }
 
 export interface SaveData {
-  v: 1;
+  v: 2;
   /** False until the welcome tour has been finished or skipped. */
   onboarded: boolean;
   /** Next journey level to play. */
@@ -27,6 +28,11 @@ export interface SaveData {
   cuts: number;
   skins: SkinId[];
   skin: SkinId;
+  /** Looks bought for use on every level; 'auto' lets the journey choose. */
+  forms: FormId[];
+  form: FormId | 'auto';
+  /** Arrow power, from 1. Raises coins earned and brightens trails. */
+  power: number;
   /** 'auto' follows the level being played. */
   theme: ThemeId | 'auto';
   cube: number;
@@ -36,9 +42,12 @@ export interface SaveData {
   stats: {
     arrows: number; boards: number; perfect: number; mistakes: number; cubes: number;
     bestCombo: number; seconds: number; bestStreak: number;
+    /** Danger levels cleared for the first time, and how many of those were the most dangerous kind. */
+    danger: number; deadly: number;
   };
   badges: string[];
-  seen: Mechanic[];
+  /** Explanations already shown: mechanics, and looks as `form-snake`. */
+  seen: (Mechanic | `form-${FormId}`)[];
   resume: ResumeState | null;
   settings: {
     sound: boolean; music: boolean; haptics: boolean; calm: boolean; saver: boolean; mono: boolean; lang: 'en' | 'hi';
@@ -48,9 +57,9 @@ export interface SaveData {
 const KEY = 'arrow-escape-save';
 
 const fresh = (): SaveData => ({
-  v: 1, onboarded: false, level: 1, stars: {}, coins: 100, hints: 3, cuts: 1, skins: ['enamel'], skin: 'enamel', theme: 'auto', cube: 1,
+  v: 2, onboarded: false, level: 1, stars: {}, coins: 100, hints: 3, cuts: 1, skins: ['enamel'], skin: 'enamel', forms: ['arrow'], form: 'auto', power: 1, theme: 'auto', cube: 1,
   daily: {}, gift: '', rushBest: 0,
-  stats: { arrows: 0, boards: 0, perfect: 0, mistakes: 0, cubes: 0, bestCombo: 0, seconds: 0, bestStreak: 0 },
+  stats: { arrows: 0, boards: 0, perfect: 0, mistakes: 0, cubes: 0, bestCombo: 0, seconds: 0, bestStreak: 0, danger: 0, deadly: 0 },
   badges: [], seen: [], resume: null,
   settings: {
     sound: true, music: true, haptics: true,
@@ -70,7 +79,9 @@ export function mergeSave(text: string | null): SaveData {
     const got = JSON.parse(text) as Partial<SaveData>;
     if (typeof got !== 'object' || got === null) return base;
     return {
-      ...base, ...got,
+      ...base, ...got, v: 2,
+      // Boards were redrawn in version 2, so a half-played one from before cannot be picked up again.
+      resume: got.v === 2 ? got.resume ?? null : null,
       stats: { ...base.stats, ...got.stats },
       settings: { ...base.settings, ...got.settings },
     };

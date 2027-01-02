@@ -4,6 +4,7 @@ import {
 import { Board, type End } from '../core/board';
 import type { Puzzle } from '../core/generator';
 import type { Ray } from '../core/topology';
+import type { FormId } from '../data/forms';
 import type { Skin } from '../data/skins';
 import type { Theme } from '../data/themes';
 import { ArrowView, type ArrowEvents } from './arrowView';
@@ -16,6 +17,8 @@ export interface ViewOptions {
   /** Paint every arrow the same colour. */
   mono: boolean;
   girth?: number;
+  /** What the arrows look like. */
+  form?: FormId;
 }
 
 const dotGeo = new SphereGeometry(0.085, 14, 10);
@@ -75,8 +78,8 @@ export class BoardView {
     const palette = skin.tones ?? theme.arrows;
     for (const spec of puzzle.arrows) {
       const color = opts.mono ? palette[1] : palette[spec.color];
-      const lit = theme.id === 'diwali' && skin.metalness < 0.5 ? { ...skin, glow: Math.max(skin.glow, 0.2) } : skin;
-      const view = new ArrowView(spec, topo, lit, color, opts.rich, opts.girth);
+      const lit = theme.glow && skin.metalness < 0.5 ? { ...skin, glow: Math.max(skin.glow, theme.glow) } : skin;
+      const view = new ArrowView(spec, topo, lit, color, opts.rich, opts.girth, opts.form);
       this.arrows.push(view);
       this.group.add(view.group);
       if (spec.kind === 'ice') {
@@ -249,7 +252,7 @@ export class BoardView {
     if (this.peeked >= 0 && this.board.alive.has(this.peeked)) draw(this.peeked, true);
     this.dashes.count = n;
     this.dashes.instanceMatrix.needsUpdate = true;
-    (this.dashes.material as MeshBasicMaterial).color.set(this.theme.id === 'patang' ? this.theme.panelInk : '#ffffff');
+    (this.dashes.material as MeshBasicMaterial).color.set(this.theme.pale ? this.theme.panelInk : '#ffffff');
   }
 
   update(dt: number, time: number): boolean {

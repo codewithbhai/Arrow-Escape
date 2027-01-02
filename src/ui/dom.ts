@@ -41,6 +41,9 @@ const PATHS = {
   arrow: '<path d="M4 18V9.4A3.4 3.4 0 0 1 7.4 6H14"/><path d="M13.4 1.8 19.4 6l-6 4.2z" fill="currentColor"/>',
   home: '<path d="M4 11.2 12 4.4l8 6.8M6.2 9.8v9.8h11.6V9.8"/>',
   retry: '<path d="M19.4 12a7.4 7.4 0 1 1-2.3-5.4"/><path d="M19.8 3.4v4.2h-4.2"/>',
+  skull: '<path d="M12 3a8 8 0 0 0-8 8c0 2.7 1.2 4.6 3.2 5.8V20h9.6v-3.2C18.8 15.6 20 13.7 20 11a8 8 0 0 0-8-8z"/><circle cx="8.9" cy="11.4" r="1.7" fill="currentColor"/><circle cx="15.1" cy="11.4" r="1.7" fill="currentColor"/><path d="M10.2 20v-2M13.8 20v-2"/>',
+  power: '<path d="M13.4 2.8 5.4 13.4h5.8l-1 7.8 8.4-11h-6z" fill="currentColor"/>',
+  film: '<rect x="3" y="5" width="18" height="14" rx="3.4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/>',
 } as const;
 export type IconName = keyof typeof PATHS;
 

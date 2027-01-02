@@ -1,9 +1,8 @@
 import { Vector3 } from 'three';
 import type { Topology, V3 } from '../core/topology';
 
-/** Height of the arrow's centre line above the board, and the tube radius, in cells. */
+/** Height of the arrow's centre line above the board, in cells. */
 export const LIFT = 0.25;
-export const RADIUS = 0.22;
 const BEND = 0.4;
 const STEP = 0.05;
 

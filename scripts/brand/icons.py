@@ -1,45 +1,29 @@
-"""Build every icon and launch image from one transparent render of the logo.
-Usage: python scripts/brand/icons.py mark.png      (needs Pillow; mark.png comes from mark.html)
+"""Build every icon and launch image from the ray-traced logo.
+Usage: python scripts/brand/icons.py <folder>      (needs Pillow)
+The folder holds bite.png, bite_front.png, bite_wall.png and bite_free.png from scripts/brand/real/logos.py.
 """
 import pathlib, sys
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RES = ROOT / 'android/app/src/main/res'
 IOS = ROOT / 'ios/App/App/Assets.xcassets'
 STORE = ROOT / 'playstore/logo'
-mark = Image.open(sys.argv[1]).convert('RGBA')
-mark = mark.crop(mark.getbbox())
+DOCS = ROOT / 'docs'
+load = lambda name: Image.open(pathlib.Path(sys.argv[1]) / f'{name}.png')
 
-def mix(a, b, t):
-    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+def fit(im, n):
+    return im.resize((n, n), Image.LANCZOS)
 
-def sky(w, h, sun=True):
-    top, mid, low = (255, 150, 24), (255, 190, 58), (255, 226, 140)
-    im = Image.new('RGB', (1, h))
-    for y in range(h):
-        t = y / (h - 1)
-        im.putpixel((0, y), mix(top, mid, t * 2) if t < .5 else mix(mid, low, t * 2 - 1))
-    im = im.resize((w, h))
-    if sun:
-        m = Image.new('L', (w * 2, h * 2), 0)
-        ImageDraw.Draw(m).ellipse([w * .1, h * .1, w * .9, h * .9], fill=150)
-        im.paste(Image.new('RGB', (w, h), (255, 242, 196)), (0, 0), m.resize((w, h), Image.LANCZOS))
-    return im.convert('RGBA')
-
-def place(base, share, dy=0.0, shadow=True):
-    """Centre the mark so its longest side covers `share` of the canvas width."""
-    w, h = base.size
-    k = w * share / max(mark.size)
-    m = mark.resize((round(mark.width * k), round(mark.height * k)), Image.LANCZOS)
-    layer = Image.new('RGBA', base.size)
-    layer.paste(m, ((w - m.width) // 2, round((h - m.height) / 2 + h * dy)))
-    if shadow:
-        s = Image.new('RGBA', base.size, (120, 40, 0, 0))
-        s.putalpha(layer.split()[3].filter(ImageFilter.GaussianBlur(w * .026)).point(lambda v: int(v * .42)))
-        base.alpha_composite(ImageChops.offset(s, 0, round(w * .034)))
-    base.alpha_composite(layer)
-    return base
+def sky(n):
+    """The plain sky the game opens with."""
+    top, mid, low = (255, 157, 30), (255, 194, 71), (255, 233, 173)
+    im = Image.new('RGB', (1, n))
+    for y in range(n):
+        t = y / (n - 1)
+        a, b, k = (top, mid, t / .48) if t < .48 else (mid, low, (t - .48) / .52)
+        im.putpixel((0, y), tuple(round(a[i] + (b[i] - a[i]) * k) for i in range(3)))
+    return im.resize((n, n)).convert('RGBA')
 
 def masked(im, r):
     n = im.width
@@ -49,43 +33,68 @@ def masked(im, r):
     out.putalpha(m.resize((n, n), Image.LANCZOS))
     return out
 
+def centred(base, im, size):
+    im = fit(im, size)
+    o = (base.width - size) // 2
+    layer = Image.new('RGBA', base.size)
+    layer.paste(im, (o, o))
+    base.alpha_composite(layer)
+    return base
+
 def silhouette(n):
-    """One-colour arrow for Android's themed icons."""
-    k = 4
-    im = Image.new('RGBA', (n * k, n * k))
+    """One-colour icon for Android's themed icons: an arrow with a snake's eye, and fangs for barbs."""
+    k = 8
+    im = Image.new('L', (n * k, n * k), 0)
     d = ImageDraw.Draw(im)
     u = n * k / 108
-    pts = [(39, 70), (48, 70), (54, 64), (54, 58), (60, 52), (64, 52), (70, 46), (70, 42)]
-    for a, b in zip(pts, pts[1:]):
-        d.line([a[0] * u, a[1] * u, b[0] * u, b[1] * u], fill='white', width=round(11 * u))
-    for x, y in pts:
-        d.ellipse([(x - 5.5) * u, (y - 5.5) * u, (x + 5.5) * u, (y + 5.5) * u], fill='white')
-    d.polygon([(58 * u, 44 * u), (82 * u, 44 * u), (70 * u, 27 * u)], fill='white')
-    return im.resize((n, n), Image.LANCZOS)
+    at = lambda pts: [(x * u, y * u) for x, y in pts]
+    d.polygon(at([(54, 27), (80, 51), (60.5, 52), (60.5, 79), (47.5, 79), (47.5, 52), (28, 51)]), fill=255)
+    for a, b in (((54, 27), (80, 51)), ((54, 27), (28, 51)), ((28, 51), (80, 51)), ((47.5, 79), (60.5, 79)), ((47.5, 79), (47.5, 52)), ((60.5, 79), (60.5, 52))):
+        d.line(at([a, b]), fill=255, width=round(4 * u))
+        for x, y in (a, b):
+            d.ellipse(at([(x - 2, y - 2), (x + 2, y + 2)]), fill=255)
+    for s in (-1, 1):
+        d.polygon(at([(54 + s * 27.5, 51), (54 + s * 16.5, 51), (54 + s * 20, 64), (54 + s * 23.5, 72), (54 + s * 26, 64)]), fill=255)
+    d.ellipse(at([(47, 38), (61, 52)]), fill=0)
+    d.ellipse(at([(52.2, 39.2), (55.8, 50.8)]), fill=255)
+    out = Image.new('RGBA', (n, n), 'white')
+    out.putalpha(im.resize((n, n), Image.LANCZOS))
+    return out
 
+icon = load('bite').convert('RGB')
+front, wall, free = load('bite_front').convert('RGBA'), load('bite_wall').convert('RGB'), load('bite_free').convert('RGBA')
 STORE.mkdir(exist_ok=True)
-icon = place(sky(1024, 1024), .86).convert('RGB')
 icon.save(STORE / 'icon-1024.png')
-icon.resize((512, 512), Image.LANCZOS).convert('RGBA').save(STORE / 'icon-512.png')  # Google Play asks for 32-bit
-masked(icon, .2).save(STORE / 'logo-rounded-1024.png')
-clear = Image.new('RGBA', (1024, 1024))
-place(clear, .96, shadow=False).save(STORE / 'logo-transparent-1024.png')
+fit(icon, 512).convert('RGBA').save(STORE / 'icon-512.png')  # Google Play asks for 32-bit
+rounded = masked(icon, .2)
+rounded.save(STORE / 'logo-rounded-1024.png')
+free.save(STORE / 'logo-transparent-1024.png')
 
-fg = place(Image.new('RGBA', (864, 864)), .60)
-bg = sky(864, 864)
-full = place(sky(864, 864), .60).crop((144, 144, 720, 720))
+# Android shows the middle 72 of 108 parts of the two layers.
+both = wall.convert('RGBA')
+both.alpha_composite(front)
+e = both.width // 6
+full = both.crop((e, e, both.width - e, both.height - e))
 for name, k in dict(mdpi=1, hdpi=1.5, xhdpi=2, xxhdpi=3, xxxhdpi=4).items():
     d = RES / f'mipmap-{name}'
     a, l = round(108 * k), round(48 * k)
-    fg.resize((a, a), Image.LANCZOS).save(d / 'ic_launcher_foreground.png')
-    bg.convert('RGB').resize((a, a), Image.LANCZOS).save(d / 'ic_launcher_background.png')
+    fit(front, a).save(d / 'ic_launcher_foreground.png')
+    fit(wall, a).save(d / 'ic_launcher_background.png')
     silhouette(a).save(d / 'ic_launcher_monochrome.png')
-    masked(icon.resize((l, l), Image.LANCZOS), .2).save(d / 'ic_launcher.png')
-    masked(full.resize((l, l), Image.LANCZOS), .5).save(d / 'ic_launcher_round.png')
-(RES / 'drawable-nodpi').mkdir(exist_ok=True)
-place(Image.new('RGBA', (1152, 1152)), .56).save(RES / 'drawable-nodpi/splash_icon.png')
+    masked(fit(icon, l), .2).save(d / 'ic_launcher.png')
+    masked(fit(full, l), .5).save(d / 'ic_launcher_round.png')
+# The launch screen shows a circle two thirds as wide as the picture.
+centred(Image.new('RGBA', (1152, 1152)), masked(full, .5), 752).save(RES / 'drawable-nodpi/splash_icon.png')
 
 icon.save(IOS / 'AppIcon.appiconset/AppIcon-512@2x.png')
-launch = place(sky(2732, 2732, sun=False), .17, shadow=False).convert('RGB')
+launch = centred(sky(2732), masked(icon, .225), 560).convert('RGB')
 for f in (IOS / 'Splash.imageset').glob('*.png'):
     launch.save(f)
+
+(ROOT / 'src/assets').mkdir(exist_ok=True)
+fit(icon, 512).save(ROOT / 'src/assets/logo.webp', quality=86, method=6)
+box = free.getbbox()
+side = max(box[2] - box[0], box[3] - box[1])
+x, y = (box[0] + box[2] - side) // 2, (box[1] + box[3] - side) // 2
+fit(free.crop((x, y, x + side, y + side)), 360).save(DOCS / 'logo.png', optimize=True)
+fit(rounded, 96).save(DOCS / 'favicon.png', optimize=True)

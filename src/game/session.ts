@@ -1,7 +1,8 @@
 import { Vector3 } from 'three';
 import type { Board, Verdict } from '../core/board';
 import { generate } from '../core/generator';
-import { rushLevel, zenLevel, type LevelPlan, type ZenSize } from '../core/levels';
+import { KITES, rushLevel, zenLevel, type LevelPlan, type ZenSize } from '../core/levels';
+import { formById, type Form, type Hit } from '../data/forms';
 import { t, plural } from '../data/i18n';
 import { skinById } from '../data/skins';
 import { themeById, type Theme } from '../data/themes';
@@ -10,15 +11,25 @@ import { buzz } from '../platform/haptics';
 import { persist, save, type ResumeState } from '../platform/save';
 import { BoardView } from '../three/boardView';
 import type { Stage } from '../three/stage';
+import { powerTrail, trailColors } from './power';
 
-export const KITES = 3;
 const COMBO_WINDOW = 2.4;
 const RUSH_SECONDS = 90;
+const HIT_COLORS: Partial<Record<Hit, { colors: string[]; count: number; speed: number; size: number }>> = {
+  bite: { colors: ['#9dff3c', '#4fc21e', '#e6ffc4'], count: 16, speed: 4, size: 0.8 },
+  crash: { colors: ['#f2f2f2', '#b9b9bd', '#77777d'], count: 22, speed: 3.4, size: 1.5 },
+  nibble: { colors: ['#7be065', '#c7f59a', '#ffffff'], count: 12, speed: 3, size: 0.8 },
+  chomp: { colors: ['#ffffff', '#9be9f5', '#4fb9e0'], count: 20, speed: 4.4, size: 0.9 },
+  fire: { colors: ['#ffef8a', '#ff9a2e', '#ff4d1f', '#5a1a10'], count: 34, speed: 6, size: 1.2 },
+  blast: { colors: ['#ffffff', '#ffd54a', '#ff6a3d', '#ff3b6b'], count: 44, speed: 7.5, size: 1.1 },
+};
 
 export interface Outcome {
   won: boolean;
   plan: LevelPlan;
   lives: number;
+  /** One to three, for how cleanly the board was solved. */
+  stars: number;
   mistakes: number;
   time: number;
   bestCombo: number;
@@ -31,6 +42,8 @@ export interface Outcome {
 export interface SessionEvents {
   onChange(): void;
   onKiteLost(): void;
+  /** A wrong tap landed: where on the screen, and what did the damage. */
+  onHit(hit: Hit, x: number, y: number): void;
   onCombo(n: number): void;
   onToast(text: string): void;
   onNewBoard(): void;
@@ -67,6 +80,7 @@ export class Session {
     private readonly runSeed = Math.floor(Math.random() * 1e6),
     private readonly zenSize: ZenSize = 'medium',
   ) {
+    this.lives = plan.lives;
     this.load(resume);
     stage.onTap = (id) => this.tap(id);
     stage.onPeek = (id) => {
@@ -77,8 +91,12 @@ export class Session {
     stage.onFrame = () => this.tick();
   }
 
+  /** Danger levels always look dangerous, whatever world the player has picked. */
   static theme(plan: LevelPlan): Theme {
-    return themeById(save.theme === 'auto' ? plan.theme : save.theme);
+    return themeById(save.theme === 'auto' || plan.theme === 'danger' ? plan.theme : save.theme);
+  }
+  static form(plan: LevelPlan): Form {
+    return formById(save.form === 'auto' ? plan.form : save.form);
   }
 
   get board(): Board {
@@ -90,7 +108,9 @@ export class Session {
 
   private load(resume: ResumeState | null): void {
     const theme = Session.theme(this.plan);
-    this.view = new BoardView(generate(this.plan.spec, 16), theme, skinById(save.skin), { rich: this.stage.isRich, mono: save.settings.mono });
+    this.view = new BoardView(generate(this.plan.spec, 16), theme, skinById(save.skin), {
+      rich: this.stage.isRich, mono: save.settings.mono, form: Session.form(this.plan).id,
+    });
     this.removed = [];
     if (resume) {
       for (const id of resume.removed) {
@@ -103,7 +123,12 @@ export class Session {
       this.mistakes = resume.mistakes;
       this.time = resume.time;
     }
+    const trail = powerTrail(save.power);
     this.view.events = {
+      onTrail: (a, pos) => {
+        const t = trailColors(trail, a.color);
+        if (t && !save.settings.calm) this.stage.confetti.burst(this.stage.toWorld(pos), t.colors, t.count, 1.1, undefined, 1, t.size);
+      },
       onRim: (a, pos) => {
         const dir = new Vector3(0, 0, 0.4);
         this.stage.confetti.burst(this.stage.toWorld(pos), [a.color, a.color, theme.inlay], 9, 3.2, this.stage.dirToWorld(dir));
@@ -217,8 +242,8 @@ export class Session {
       if (a !== arrow) return;
       a.alarm();
       this.view.arrows[verdict.by]?.shiver();
-      this.stage.shake();
-      audio.bump();
+      this.stage.shake(this.plan.theme === 'danger' ? 1.35 : 1);
+      this.impact(a);
       buzz('bump');
       if (costly && this.plan.mode !== 'rush') {
         audio.snap();
@@ -228,6 +253,17 @@ export class Session {
     };
     this.remember();
     if (costly && this.plan.mode !== 'rush' && lives <= 0) this.finish(false, 1500);
+  }
+
+  /** Sound, sparks and marks for a crash, by what the arrows are right now. */
+  private impact(a: BoardView['arrows'][number]): void {
+    const { hit } = Session.form(this.plan);
+    const at = this.stage.toWorld(a.nose());
+    const puff = HIT_COLORS[hit];
+    if (puff) this.stage.confetti.burst(at, puff.colors, puff.count, puff.speed, new Vector3(0, 0.3, 0.6), 1, puff.size);
+    audio.hit(hit);
+    const p = this.stage.screenPoint(at);
+    this.events.onHit(hit, p.x, p.y);
   }
 
   hint(): void {
@@ -346,7 +382,7 @@ export class Session {
     setTimeout(() => {
       if (this.dead) return;
       this.events.onEnd({
-        won, plan: this.plan, lives: Math.max(0, this.lives), mistakes: this.mistakes, time: this.time, bestCombo: this.bestCombo,
+        won, plan: this.plan, lives: Math.max(0, this.lives), stars: Math.max(1, KITES - this.mistakes), mistakes: this.mistakes, time: this.time, bestCombo: this.bestCombo,
         left: this.board.left, score: this.score, boards: this.boards,
       });
     }, delay);

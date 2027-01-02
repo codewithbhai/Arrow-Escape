@@ -1,0 +1,19 @@
+{
+  "parameters": {
+    "ads_enabled": {
+      "defaultValue": { "value": "false" },
+      "description": "Switch for every ad in Arrow Escape. true = ads run, false = no ads.",
+      "valueType": "BOOLEAN"
+    },
+    "admob_rewarded_id": {
+      "defaultValue": { "value": "ca-app-pub-6793049690673156/4699904005" },
+      "description": "AdMob ad unit for rewarded ads (coins, double coins, free kite). Has a slash, not a tilde.",
+      "valueType": "STRING"
+    },
+    "admob_interstitial_id": {
+      "defaultValue": { "value": "ca-app-pub-6793049690673156/3751240688" },
+      "description": "AdMob ad unit for interstitial ads between levels. Has a slash, not a tilde.",
+      "valueType": "STRING"
+    }
+  }
+}

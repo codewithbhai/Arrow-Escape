@@ -4,7 +4,8 @@
  */
 export type ShapeId =
   | 'rect' | 'heart' | 'kite' | 'mango' | 'star' | 'lotus' | 'fish' | 'butterfly'
-  | 'moon' | 'diya' | 'damru' | 'jharokha' | 'leaf' | 'ring' | 'arrow' | 'drop';
+  | 'moon' | 'diya' | 'damru' | 'jharokha' | 'leaf' | 'ring' | 'arrow' | 'drop'
+  | 'crown' | 'bell' | 'gem' | 'tree' | 'cat' | 'skull';
 
 type Inside = (x: number, y: number) => boolean;
 
@@ -124,6 +125,52 @@ export const SHAPES: Record<ShapeId, { aspect: number; inside: Inside }> = {
       if (ellipse(x, y, 0, -0.32, 0.96, 0.7)) return true;
       const t = (y + 0.1) / 1.1;
       return t >= 0 && t <= 1 && Math.abs(x) <= 0.9 * (1 - t) ** 0.8 + 0.05;
+    },
+  },
+  crown: {
+    aspect: 0.86,
+    inside: (x, y) => {
+      if (y < -0.1) return Math.abs(x) <= 0.9;
+      const ax = Math.abs(x);
+      return y <= 1 - Math.min(ax, Math.abs(ax - 0.9)) * 2.5;
+    },
+  },
+  bell: {
+    aspect: 1.15,
+    inside: (x, y) => {
+      if (y < -0.72) return Math.abs(x) <= 0.34;
+      if (y < -0.48) return true;
+      const t = (y + 0.48) / 1.48;
+      return Math.abs(x) <= 0.3 + 0.52 * Math.sqrt(Math.max(0, 1 - t * t)) - 0.2 * t;
+    },
+  },
+  gem: {
+    aspect: 1,
+    inside: (x, y) => (y > 0.35 ? Math.abs(x) <= 1.02 - (y - 0.35) * 0.72 : Math.abs(x) <= (y + 1.06) * 0.76),
+  },
+  tree: {
+    aspect: 1.25,
+    inside: (x, y) => {
+      if (y < -0.62) return Math.abs(x) <= 0.26;
+      const t = y > 0.3 ? (1 - y) / 0.7 : y > -0.18 ? 0.42 + (0.3 - y) * 1.1 : 0.5 + (-0.18 - y) * 1.15;
+      return Math.abs(x) <= t * (y > 0.3 ? 0.66 : 1);
+    },
+  },
+  cat: {
+    aspect: 0.98,
+    inside: (x, y) => {
+      const ax = Math.abs(x);
+      return ellipse(x, y, 0, -0.2, 0.96, 0.8) || (y > 0.1 && y <= 1 - Math.abs(ax - 0.66) * 2.4 && ax > 0.2);
+    },
+  },
+  skull: {
+    aspect: 1.15,
+    inside: (x, y) => {
+      const ax = Math.abs(x);
+      const bone = ellipse(x, y, 0, 0.22, 1, 0.8) || (y < -0.2 && ax <= 0.58);
+      const eye = ellipse(ax, y, 0.42, 0.1, 0.25, 0.23);
+      const nose = y < -0.16 && y > -0.42 && ax < 0.12;
+      return bone && !eye && !nose;
     },
   },
 };

@@ -1,3 +1,4 @@
+import type { Hit } from '../data/forms';
 import type { Theme } from '../data/themes';
 import { save } from './save';
 
@@ -143,6 +144,66 @@ class Sound {
     o.start(t);
     o.stop(t + 0.26);
     this.hiss(t, 0.09, 1400, 300, 0.32, 0.7);
+  }
+  /** A sliding, buzzing tone: horns, growls and squeaks. */
+  private growl(type: OscillatorType, from: number, to: number, at: number, len: number, vol: number, shake = 0): void {
+    const c = this.ctx!;
+    const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+    o.type = type;
+    o.frequency.setValueAtTime(from, at);
+    o.frequency.exponentialRampToValueAtTime(to, at + len);
+    f.type = 'lowpass';
+    f.frequency.value = 1500;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(vol, at + len * 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    if (shake) {
+      const l = c.createOscillator(), lg = c.createGain();
+      l.frequency.value = shake;
+      lg.gain.value = from * 0.18;
+      l.connect(lg).connect(o.frequency);
+      l.start(at);
+      l.stop(at + len);
+    }
+    o.connect(f).connect(g).connect(this.fx);
+    o.start(at);
+    o.stop(at + len + 0.02);
+  }
+  /** What a wrong tap sounds like depends on what was tapped. */
+  hit(hit: Hit): void {
+    this.bump();
+    if (!this.ready) return;
+    const t = this.ctx!.currentTime;
+    switch (hit) {
+      case 'bump': break;
+      case 'bite': // a long hiss around the snap
+        this.hiss(t, 0.5, 7200, 5200, 0.3, 1.6);
+        this.hiss(t, 0.04, 2400, 1500, 0.4, 4);
+        break;
+      case 'crash': // steam and a two-note horn
+        for (const f of [311, 370]) this.growl('sawtooth', f, f * 0.97, t + 0.05, 0.5, 0.11);
+        this.hiss(t, 0.6, 2600, 900, 0.2);
+        break;
+      case 'nibble': this.growl('square', 620, 980, t, 0.12, 0.1); this.growl('square', 700, 420, t + 0.13, 0.16, 0.1); break;
+      case 'chomp':
+        this.hiss(t, 0.05, 1900, 900, 0.5, 3);
+        this.hiss(t + 0.09, 0.5, 900, 320, 0.28);
+        break;
+      case 'fire':
+        this.growl('sawtooth', 130, 62, t, 0.7, 0.34, 27);
+        this.hiss(t + 0.05, 0.7, 500, 1700, 0.34, 0.7);
+        break;
+      case 'blast':
+        this.hiss(t, 0.7, 1900, 130, 0.6, 0.6);
+        this.growl('triangle', 120, 34, t, 0.6, 0.5);
+        break;
+    }
+  }
+  /** Three low strokes before a danger level. */
+  danger(): void {
+    if (!this.ready) return;
+    const t = this.ctx!.currentTime;
+    [0, 0.34, 0.68].forEach((d, i) => this.growl('sawtooth', i === 2 ? 92 : 78, i === 2 ? 46 : 70, t + d, i === 2 ? 1.1 : 0.3, 0.4, i === 2 ? 9 : 0));
   }
   /** The string snaps and the kite flutters down. */
   snap(): void {

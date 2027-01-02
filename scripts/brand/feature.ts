@@ -16,7 +16,7 @@ css.setProperty('--ink', theme.ink);
 stage.configure({ saver: false, calm: false });
 stage.setTheme(theme);
 stage.setInsets({ top: 34, right: 34, bottom: 34, left: 556 });
-const view = new BoardView(generate({ seed: 41, board: { type: 'cuboid', a: 4, b: 4, c: 4 }, length: 5.2, challenge: 0.2 }, 8), theme, skinById('enamel'), { rich: true, mono: false });
+const view = new BoardView(generate({ seed: 41, board: { type: 'cuboid', a: 4, b: 4, c: 4 }, length: 5.2, challenge: 0.2 }, 8), theme, skinById('enamel'), { rich: true, mono: false, form: 'snake' });
 view.events.onRim = (a, p) => stage.confetti.burst(stage.toWorld(p), [a.color, theme.inlay], 9, 3);
 stage.show(view, 'play');
 stage.sleep(true);

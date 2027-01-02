@@ -1,6 +1,7 @@
-import { dayKey } from '../core/levels';
+import { dayKey, isDanger, isDeadly } from '../core/levels';
 import { BADGES, type Badge } from '../data/badges';
 import { persist, save } from '../platform/save';
+import { powerBonus } from './power';
 import type { Outcome } from './session';
 
 /** Consecutive finished days ending today, or yesterday if today is still open. */
@@ -33,20 +34,23 @@ export function award(o: Outcome, key: string): Reward {
     if (o.mistakes === 0) s.perfect++;
     if (o.plan.spec.board.type === 'cuboid') s.cubes++;
     const n = o.plan.number;
-    const base = 10 + o.lives * 5 + { easy: 0, normal: 5, hard: 15, expert: 25 }[o.plan.rating];
+    const base = 10 + o.stars * 5 + { easy: 0, normal: 5, hard: 15, expert: 25, danger: 75, deadly: 275 }[o.plan.rating];
     if (o.plan.mode === 'journey') {
       coins = save.stars[n] ? 5 : base;
-      save.stars[n] = Math.max(save.stars[n] ?? 0, o.lives);
+      if (!save.stars[n] && isDanger(n)) s.danger++;
+      if (!save.stars[n] && isDeadly(n)) s.deadly++;
+      save.stars[n] = Math.max(save.stars[n] ?? 0, o.stars);
       save.level = Math.max(save.level, n + 1);
     } else if (o.plan.mode === 'daily') {
       coins = save.daily[key] ? 5 : base + 30;
-      save.daily[key] = Math.max(save.daily[key] ?? 0, o.lives);
+      save.daily[key] = Math.max(save.daily[key] ?? 0, o.stars);
       s.bestStreak = Math.max(s.bestStreak, streakOf(save.daily));
     } else if (o.plan.mode === 'cube') {
       coins = n < save.cube ? 5 : base + 10;
       save.cube = Math.max(save.cube, n + 1);
     } else coins = 8;
   }
+  coins = Math.round(coins * (1 + powerBonus(save.power) / 100));
   const badges = BADGES.filter((b) => !save.badges.includes(b.id) && b.value(save) >= b.goal);
   for (const b of badges) {
     save.badges.push(b.id);

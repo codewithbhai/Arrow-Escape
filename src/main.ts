@@ -3,6 +3,7 @@ import { App as Native } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { App } from './app';
+import { ads } from './platform/ads';
 import { audio } from './platform/audio';
 import { loadSave, persistNow, save } from './platform/save';
 import { Stage } from './three/stage';
@@ -26,10 +27,14 @@ async function boot(): Promise<void> {
   else app.go('tour');
   intro.el.classList.add('out');
   setTimeout(() => intro.el.remove(), 480);
+  void ads.start();
 
   const awake = (on: boolean) => {
     app.current?.pause(!on || app.hasSheet);
-    if (on) audio.resume();
+    if (on) {
+      audio.resume();
+      void ads.refresh();
+    }
     else {
       audio.pause();
       persistNow();
@@ -42,7 +47,8 @@ async function boot(): Promise<void> {
     document.addEventListener('visibilitychange', () => awake(!document.hidden));
     addEventListener('pagehide', persistNow);
   }
-  if (import.meta.env.DEV) Object.assign(window, { app, save });
+  // Test builds only: lets scripts drive the game.
+  if (import.meta.env.DEV || import.meta.env.VITE_TEST_ADS === '1') Object.assign(window, { app, save, ads });
 }
 
 void boot();

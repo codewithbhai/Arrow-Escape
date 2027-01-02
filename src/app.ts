@@ -4,6 +4,7 @@ import type { LevelPlan } from './core/levels';
 import { dayKey } from './core/levels';
 import { t } from './data/i18n';
 import type { Theme } from './data/themes';
+import { ads } from './platform/ads';
 import { audio } from './platform/audio';
 import { persist, save } from './platform/save';
 import type { Stage } from './three/stage';
@@ -28,6 +29,7 @@ export class App {
   private measure: (() => void) | null = null;
   private lastFocus: HTMLElement | null = null;
   private night = false;
+  private watching = false;
 
   constructor(readonly stage: Stage, private readonly root: HTMLElement) {
     addEventListener('resize', () => {
@@ -35,6 +37,11 @@ export class App {
       setTimeout(() => this.statusBar(), 300); // Android forgets the icon colour when a tablet turns
     });
     addEventListener('keydown', (e) => { if (e.key === 'Escape') this.back(); });
+    ads.onCover = (covered) => {
+      this.current?.pause(covered || this.hasSheet);
+      if (covered) audio.pause();
+      else audio.resume();
+    };
   }
 
   private swap(route: App['route'], make: () => HTMLElement): void {
@@ -88,10 +95,10 @@ export class App {
     };
     for (const [k, v] of Object.entries(set)) document.documentElement.style.setProperty(k, v);
     const calm = save.settings.calm ? ' calm' : '';
-    document.body.className = `theme-${theme.id}${calm}`;
+    document.body.className = `theme-${theme.id}${theme.night ? ' night' : ''}${calm}`;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme.sky[0]);
     audio.setTheme(theme);
-    this.night = theme.id === 'monsoon' || theme.id === 'diwali';
+    this.night = theme.night === true;
     this.statusBar();
   }
 
@@ -133,6 +140,18 @@ export class App {
     this.overlay = null;
     this.current?.pause(false);
     this.lastFocus?.focus?.({ preventScroll: true });
+  }
+
+  /** Play a rewarded ad and say so if there is none to play. */
+  async watchAd(): Promise<boolean> {
+    if (this.watching) return false;
+    this.watching = true;
+    this.toast(t('adWait'));
+    const earned = await ads.reward().catch(() => false);
+    this.watching = false;
+    this.toastEl?.remove();
+    if (!earned) this.toast(t('adNone'));
+    return earned;
   }
 
   toast(text: string): void {

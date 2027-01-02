@@ -8,12 +8,14 @@ A 3D arrow puzzle for Android and iOS. Tap an arrow to slide it off the board. I
 | --- | --- | --- | --- |
 | ![Clearing a board](playstore/screenshots/phone-en/1.png) | ![A cube board](playstore/screenshots/phone-en/2.png) | ![Frozen arrows](playstore/screenshots/phone-en/3.png) | ![The level map](playstore/screenshots/phone-en/6.png) |
 
-- **Six worlds and 120 levels**, and more levels after that. Every tenth level is a cube.
+- **Arrows that change as you go:** snakes that bite, trains, caterpillars, sharks, dragons and rockets.
+- **Twelve worlds and 240 levels**, and levels without end after that. Every tenth level is a cube or a skull.
+- **Danger levels:** every 20th level has only two kites, and every 100th has one.
 - **Five modes:** Journey, Daily, Cube, Rush and Zen.
 - **Special pieces:** arrows with two heads, tiles that turn arrows, ice, locks and keys.
-- **Nine arrow styles**, bought with coins you earn by playing.
+- **Arrow power, 14 styles and 7 shapes**, bought with coins from playing or from rewarded ads.
 - **English and Hindi.**
-- **Offline**, with no ads, no purchases and no data collection.
+- **Works offline.** Ads on Android can be switched on and off from Firebase. Nothing costs real money.
 
 [Privacy policy](https://codewithbhai.github.io/Arrow-Escape/privacy.html) | [Terms and conditions](https://codewithbhai.github.io/Arrow-Escape/terms.html)
 
@@ -40,6 +42,31 @@ cd android && ./gradlew assembleDebug
 
 Run `npm run build && npx cap sync` after every change in `src/`. The native apps hold a copy of the built files.
 
+## Ads
+
+Android builds contain AdMob, controlled from Firebase Remote Config. No new build is needed to change these:
+
+| Parameter | Type | What it does |
+| --- | --- | --- |
+| `ads_enabled` | Boolean | `true` runs ads, `false` stops every ad. Without Firebase, or with any other value, no ad is loaded or shown. |
+| `admob_rewarded_id` | String | Ad unit for rewarded ads. Empty or mistyped: the id in `src/platform/ads.ts` is used. |
+| `admob_interstitial_id` | String | Ad unit for ads between levels. Same fallback. |
+
+The AdMob app id (the one with `~`) is in `AndroidManifest.xml` and needs a new build to change.
+
+1. In the [Firebase console](https://console.firebase.google.com), add an Android app with the package name `com.codewithbhai.arrowescape`.
+2. Save its `google-services.json` in `android/app/`. Git ignores this file.
+3. In Remote Config, add the three parameters with the values in `firebase/remote-config.json`, then publish.
+4. Build the app again, once.
+
+To try the ads while developing, build with Google's sample ads. Never tap your own live ads, and never ship a build made this way:
+
+```bash
+VITE_TEST_ADS=1 npm run build && npx cap sync android
+```
+
+iOS builds leave the ad plugins out until iOS has its own AdMob and Firebase apps.
+
 ## Check it
 
 ```bash
@@ -47,7 +74,7 @@ npm run typecheck
 npm test
 ```
 
-The tests solve journey levels 1–300, a year of daily boards, and the cube, rush and zen boards. If you change the generator, run them before you ship.
+The tests solve journey levels 1–300 and samples up to 2,000, a year of daily boards, and the cube, rush and zen boards. They also check the ad switch. If you change the generator, run them before you ship.
 
 ## How it is built
 
@@ -59,9 +86,10 @@ TypeScript, [Three.js](https://threejs.org) and [Vite](https://vite.dev), packag
 | `src/three` | The 3D scene: arrows, board, sky, confetti, camera and touch. |
 | `src/game` | A play session, coins, awards, streaks and the demo on the home screen. |
 | `src/ui` | Splash, onboarding, home, levels, style, daily, awards, settings and the game screen. |
-| `src/data` | Worlds, arrow skins, awards, and all text in English and Hindi. |
-| `src/platform` | Saving, sound and vibration. |
+| `src/data` | Worlds, arrow shapes and skins, awards, and all text in English and Hindi. |
+| `src/platform` | Saving, sound, vibration and ads. |
 | `android`, `ios` | The native projects. |
+| `firebase` | The Remote Config parameters that control ads. |
 | `docs` | The privacy policy and terms, served by GitHub Pages. |
 | `playstore` | Screenshots, feature image, logo and listing text for Google Play. |
 | `scripts/brand` | Draws the logo, icons and store pictures. |
@@ -81,8 +109,9 @@ The app id is `com.codewithbhai.arrowescape`.
    keyPassword=...
    ```
 
-2. Raise `versionCode` in `android/app/build.gradle` for every upload.
-3. Build the signed bundle:
+2. Put `google-services.json` in `android/app/`, or ads stay off for everyone. Check that the last web build was made without `VITE_TEST_ADS`.
+3. Raise `versionCode` in `android/app/build.gradle` for every upload.
+4. Build the signed bundle:
 
    ```bash
    npm run build && npx cap sync android
@@ -90,7 +119,7 @@ The app id is `com.codewithbhai.arrowescape`.
    # android/app/build/outputs/bundle/release/app-release.aab
    ```
 
-4. Upload the `.aab` in Play Console with the pictures and text from `playstore`.
+5. Upload the `.aab` in Play Console with the pictures and text from `playstore`.
 
 If you change what the game does with data, update `docs/privacy.html` and the policy text in `src/data/i18n.ts` together.
 
@@ -104,4 +133,14 @@ node scripts/brand/store.mjs            # everything
 node scripts/brand/store.mjs phone-hi   # only names that contain this
 ```
 
-`scripts/brand/icons.py` makes the app icons. It needs Python with Pillow.
+## Redraw the logo
+
+The logo is a ray-traced 3D picture. `scripts/brand/real` holds the snake model and the scenes. This needs Blender, and Python with Pillow:
+
+```bash
+mkdir -p /tmp/logo
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/brand/real/logos.py -- /tmp/logo 1024 64 bite,bite_front,bite_wall,bite_free
+python scripts/brand/icons.py /tmp/logo   # every icon, launch image and logo file
+```
+
+`logos.py` also draws the other ideas: `coil`, `naag`, `strike`, `skin` and `eye`.

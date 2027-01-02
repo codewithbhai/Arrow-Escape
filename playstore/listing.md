@@ -8,7 +8,7 @@ Arrow Escape: 3D Arrow Puzzle
 
 **Short description**
 
-Tap 3D arrows off the board in the right order. Offline, no ads.
+Tap 3D arrows off the board. Later they become snakes, sharks and dragons.
 
 **Full description**
 
@@ -16,21 +16,32 @@ Tap an arrow and it slides away in the direction it points. If another arrow is 
 
 It starts with four arrows. Later boards have dozens, in shapes like hearts, butterflies and mangoes, and some wrap around all six sides of a cube that you turn with your finger.
 
-SIX WORLDS
-• Mango Morning: the basics, in many shapes
-• Kite Noon: arrows with two heads
-• Pink City: tiles that turn arrows
-• Himalaya: arrows frozen in ice
-• Monsoon: locks and keys
-• Diwali Night: everything at once
-After level 120 the levels keep coming.
+THE ARROWS CHANGE AS YOU GO
+• From level 21 they are snakes, and a wrong tap gets you bitten
+• Then trains that crash and caterpillars that nibble
+• Then sharks that snap and dragons that breathe fire
+• And rockets that explode
+
+TWELVE WORLDS, 240 LEVELS, THEN NO END
+Mango Morning, Snake Forest, Kite Noon, Pink City, Himalaya, Monsoon, Valley of Flowers, Deep Sea, Volcano, Ladakh Night, Diwali Night and Space. After level 240 the levels keep coming, with every world and every shape mixed together.
+
+DANGER LEVELS
+• Every 20th level is a danger level: a bigger board and only two kites
+• Every 100th level is the most dangerous of all: the biggest board and a single kite
+• Both pay far more coins
 
 FIVE WAYS TO PLAY
-• Journey: level after level, with a cube board every tenth level
+• Journey: level after level, with a new twist in each world
 • Daily: one new board every day, with a calendar and a streak
 • Cube: only six-sided boards
 • Rush: clear as many arrows as you can in 90 seconds
 • Zen: no lives and no timer
+
+UPGRADE YOUR ARROWS
+• Arrow power grows with your level and coins, and brings more coins and brighter trails
+• Fourteen styles, from candy stripes and brass to lava, galaxy and diamond
+• Unlock a shape you like and play with it on every level
+Coins come from playing, or from watching an ad when you choose to. Nothing costs real money.
 
 WHEN YOU ARE STUCK
 • Hint shows an arrow that can leave
@@ -38,12 +49,9 @@ WHEN YOU ARE STUCK
 • Paths shows where each arrow will go
 Every board can be solved, and a correct tap never leads to a dead end.
 
-MAKE IT YOURS
-Nine arrow styles, from candy stripes and bandhani dots to brass and peacock. You buy them with coins you earn by playing. No real money is involved.
-
 GOOD TO KNOW
-• Works fully offline
-• No ads, no purchases, no account
+• Plays without the internet
+• No account needed
 • English and हिन्दी
 • Leave a board halfway and carry on later
 • Settings for less motion, battery saving and single-colour arrows
@@ -56,7 +64,7 @@ Arrow Escape: 3D तीर पहेली
 
 **छोटा विवरण**
 
-सही क्रम में 3D तीर निकालो और बोर्ड साफ़ करो। बिना इंटरनेट, बिना विज्ञापन।
+3D तीर निकालो, बोर्ड साफ़ करो। आगे तीर बनेंगे साँप, शार्क और ड्रैगन।
 
 **पूरा विवरण**
 
@@ -64,21 +72,32 @@ Arrow Escape: 3D तीर पहेली
 
 शुरुआत चार तीरों से होती है। आगे के बोर्ड में दर्जनों तीर मिलते हैं, और कुछ बोर्ड पूरे क्यूब पर लिपटे होते हैं जिसे उँगली से घुमाया जाता है।
 
-छह दुनिया
-• आम की सुबह: शुरुआत, कई आकारों में
-• पतंग की दोपहर: दो नोक वाले तीर
-• गुलाबी शहर: तीर मोड़ने वाली टाइलें
-• हिमालय: बर्फ़ में जमे तीर
-• सावन: ताले और चाबियाँ
-• दिवाली की रात: सब कुछ एक साथ
-लेवल 120 के बाद भी नए लेवल मिलते रहते हैं।
+आगे बढ़ो, तीर बदलते जाएँगे
+• लेवल 21 से तीर साँप बन जाते हैं, ग़लत टैप किया तो काट लेंगे
+• फिर टकराने वाली रेल और कुतरने वाली इल्लियाँ
+• फिर जबड़े वाली शार्क और आग उगलते ड्रैगन
+• और धमाका करने वाले रॉकेट
+
+बारह दुनिया, 240 लेवल, और उसके आगे भी
+आम की सुबह, साँपों का जंगल, पतंग की दोपहर, गुलाबी शहर, हिमालय, सावन, फूलों की घाटी, गहरा समंदर, ज्वालामुखी, लद्दाख की रात, दिवाली की रात और अंतरिक्ष। लेवल 240 के बाद भी लेवल आते रहते हैं, हर दुनिया और हर रूप के साथ।
+
+ख़तरनाक लेवल
+• हर 20वाँ लेवल ख़तरनाक: बड़ा बोर्ड और सिर्फ़ दो पतंगें
+• हर 100वाँ लेवल सबसे ख़तरनाक: सबसे बड़ा बोर्ड और सिर्फ़ एक पतंग
+• दोनों में बाक़ी लेवल से कहीं ज़्यादा सिक्के
 
 खेलने के पाँच तरीक़े
-• सफ़र: एक के बाद एक लेवल, हर दसवाँ लेवल क्यूब पर
+• सफ़र: एक के बाद एक लेवल, हर दुनिया में कुछ नया
 • डेली: हर दिन एक नया बोर्ड, कैलेंडर और स्ट्रीक के साथ
 • क्यूब: सिर्फ़ छह तरफ़ वाले बोर्ड
 • रश: 90 सेकंड में जितने हो सकें उतने तीर निकालो
 • सुकून: न पतंग कटेगी, न घड़ी चलेगी
+
+अपने तीर बेहतर बनाओ
+• तीर की ताक़त लेवल और सिक्कों से बढ़ती है, साथ में ज़्यादा सिक्के और चमकीली लकीर
+• चौदह स्टाइल: कैंडी, पीतल, लावा, आकाशगंगा, हीरा और बहुत कुछ
+• जो रूप पसंद आए उसे खोलो और हर लेवल उसी से खेलो
+सिक्के खेलकर मिलते हैं, या अपनी मर्ज़ी से विज्ञापन देखकर। असली पैसे नहीं लगते।
 
 अटक जाओ तो
 • हिंट बताता है कि कौन सा तीर निकल सकता है
@@ -86,12 +105,9 @@ Arrow Escape: 3D तीर पहेली
 • रास्ते दिखाता है कि हर तीर किधर जाएगा
 हर बोर्ड सुलझ सकता है, और सही टैप कभी फँसाता नहीं।
 
-अपना स्टाइल चुनो
-तीरों के नौ स्टाइल: कैंडी, बांधनी, पीतल, मोर और बहुत कुछ। ये खेलकर कमाए सिक्कों से मिलते हैं, असली पैसे नहीं लगते।
-
 काम की बातें
-• बिना इंटरनेट के पूरा चलता है
-• न विज्ञापन, न ख़रीदारी, न अकाउंट
+• बिना इंटरनेट के भी चलता है
+• अकाउंट की ज़रूरत नहीं
 • हिन्दी और English
 • बोर्ड बीच में छोड़ो, बाद में वहीं से खेलो
 • कम हलचल, बैटरी बचत और एक रंग के तीरों की सेटिंग
@@ -108,32 +124,52 @@ Arrow Escape: 3D तीर पहेली
 
 ## Play Console answers
 
-These are true for version 1.0.0. Check them again if you add ads, purchases, analytics or online features.
+These are true for version 1.1.0, which contains AdMob and Firebase Remote Config. They hold even while ads are switched off, because the ad kit is inside the app.
 
 | Question | Answer |
 | --- | --- |
 | App or game | Game |
 | Category | Puzzle |
 | Free or paid | Free |
-| Contains ads | No |
+| Contains ads | **Yes** |
 | In-app purchases | No |
-| Does the app collect or share user data | No |
+| Uses an advertising ID | **Yes**, for advertising or marketing, analytics, and fraud prevention |
+| Target age | 13 and over (see below) |
 | Does the app need a login | No |
 | App access | All parts are open without special access |
-| Uses an advertising ID | No |
 | Government, financial or health features | None |
-| Violence, gambling, user content, location sharing | No |
+| Gambling, user content, location sharing | No |
+| Violence | Mild cartoon action: snakes bite and rockets explode, nobody is hurt |
 
-Choosing an age group that includes children brings in Google's Families policy, so read it before you pick one.
+Choose only age groups from 13 up. An age group that includes children brings in Google's Families policy, and then the ads need different settings.
 
-## Release notes for 1.0.0
+### Data safety form
+
+Does the app collect or share user data: **Yes**. Is it encrypted in transit: **Yes**. Can users create an account: **No**.
+
+| Data type | Collected | Shared | Why |
+| --- | --- | --- | --- |
+| Location: approximate location | Yes | Yes | Advertising, analytics, fraud prevention |
+| App activity: app interactions | Yes | Yes | Advertising, analytics, fraud prevention |
+| App info and performance: crash logs, diagnostics | Yes | Yes | Advertising, analytics, fraud prevention |
+| Device or other IDs | Yes | Yes | Advertising, analytics, fraud prevention, app functionality |
+
+This follows Google's own lists for [AdMob](https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure) and [Firebase](https://firebase.google.com/docs/android/play-data-disclosure). Google changes them now and then, so compare before you send the form.
+
+## Release notes for 1.1.0
 
 ```
 <en-IN>
-First release: six worlds, 120 levels and more after that, plus daily, cube, rush and zen modes.
+The arrows are alive! From level 21 they turn into snakes that bite, then trains, caterpillars, sharks, dragons and rockets.
+• 12 worlds and 240 levels, and more after that
+• Danger levels with fewer kites and far more coins
+• Arrow power, five new styles and shapes to unlock
 </en-IN>
 <hi-IN>
-पहली रिलीज़: छह दुनिया, 120 लेवल और उसके आगे भी, साथ में डेली, क्यूब, रश और सुकून मोड।
+तीरों में जान आ गई! लेवल 21 से वे काटने वाले साँप बनते हैं, फिर रेल, इल्ली, शार्क, ड्रैगन और रॉकेट।
+• 12 दुनिया, 240 लेवल और उसके आगे भी
+• ख़तरनाक लेवल: कम पतंगें, कहीं ज़्यादा सिक्के
+• तीर की ताक़त, पाँच नए स्टाइल और खुलने वाले नए रूप
 </hi-IN>
 ```
 

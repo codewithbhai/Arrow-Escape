@@ -14,3 +14,6 @@ ios/DerivedData
 signing
 *.aab
 *.apk
+# Firebase settings of this app: kept on this computer only
+google-services.json
+GoogleService-Info.plist

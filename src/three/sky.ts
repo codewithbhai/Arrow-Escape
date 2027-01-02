@@ -13,7 +13,7 @@ export function skyReflections(renderer: WebGLRenderer, theme: Theme): Texture {
   canvas.height = 128;
   const c = canvas.getContext('2d')!;
   const g = c.createLinearGradient(0, 0, 0, 128);
-  const night = theme.id === 'diwali' || theme.id === 'monsoon';
+  const night = theme.night;
   g.addColorStop(0, theme.sky[0]);
   g.addColorStop(0.45, night ? theme.sky[1] : '#ffffff');
   g.addColorStop(0.6, theme.sky[2]);
@@ -71,6 +71,11 @@ const AMBIENT: Record<Ambient, { count: number; geo: () => BufferGeometry; color
   snow: { count: 60, geo: () => new IcosahedronGeometry(0.07, 1), colors: () => ['#ffffff'], opacity: 0.95 },
   rain: { count: 70, geo: () => new BoxGeometry(0.018, 0.75, 0.018), colors: () => ['#cfeee2'], opacity: 0.45 },
   lanterns: { count: 16, geo: () => new CylinderGeometry(0.2, 0.14, 0.4, 10), colors: () => ['#ffb648', '#ff8a30', '#ffd27a'], opacity: 1 },
+  leaves: { count: 24, geo: () => new CircleGeometry(0.2, 7).scale(1, 0.46, 1), colors: () => ['#2f8f3e', '#9ccf3a', '#ffd84a'], opacity: 1 },
+  bubbles: { count: 30, geo: () => new IcosahedronGeometry(0.15, 2), colors: () => ['#d8fbff', '#9be9f5'], opacity: 0.42 },
+  blossom: { count: 34, geo: () => new CircleGeometry(0.17, 9).scale(1, 0.7, 1), colors: () => ['#ff8fc0', '#ffd3e6', '#ffffff'], opacity: 1 },
+  embers: { count: 46, geo: () => new IcosahedronGeometry(0.055, 0), colors: () => ['#ffb13b', '#ff5a1f', '#ffe08a'], opacity: 1 },
+  stars: { count: 90, geo: () => new IcosahedronGeometry(0.05, 0), colors: () => ['#ffffff', '#cfe6ff', '#ffe9b8'], opacity: 1 },
 };
 
 /** Clay clouds and drifting weather behind the board. */
@@ -106,7 +111,7 @@ export class Sky {
   setTheme(theme: Theme): void {
     const mat = this.clouds.material as MeshLambertMaterial;
     mat.color.set(theme.cloud);
-    mat.emissive.set(theme.cloud).multiplyScalar(theme.id === 'diwali' ? 0.25 : 0.55);
+    mat.emissive.set(theme.cloud).multiplyScalar(theme.night && theme.id !== 'monsoon' ? 0.25 : 0.55);
     if (this.weather) {
       this.group.remove(this.weather);
       this.weather.geometry.dispose();
@@ -156,6 +161,8 @@ export class Sky {
       p.copy(o.p);
       switch (this.kind) {
         case 'petals':
+        case 'leaves':
+        case 'blossom':
           o.p.y -= o.speed * 0.9 * dt;
           p.x += Math.sin(time * 0.9 + o.phase) * 0.7;
           e.set(o.r.x + time * o.speed, o.r.y + time * 0.7, o.r.z);
@@ -179,6 +186,20 @@ export class Sky {
           o.p.y -= (9 + o.speed * 5) * dt;
           o.p.x -= 1.6 * dt;
           e.set(0, 0, -0.14);
+          break;
+        case 'bubbles':
+          o.p.y += o.speed * 0.9 * dt;
+          p.x += Math.sin(time * 1.3 + o.phase) * 0.3;
+          e.set(0, 0, 0);
+          break;
+        case 'embers':
+          o.p.y += o.speed * 1.5 * dt;
+          p.x += Math.sin(time * 1.1 + o.phase) * 0.8;
+          s.multiplyScalar(0.6 + 0.6 * Math.abs(Math.sin(time * 5 + o.phase * 3)));
+          break;
+        case 'stars':
+          o.p.y += o.speed * 0.05 * dt;
+          s.multiplyScalar(0.5 + 0.8 * Math.abs(Math.sin(time * 0.9 + o.phase * 2)));
           break;
         case 'lanterns':
           o.p.y += o.speed * 0.42 * dt;

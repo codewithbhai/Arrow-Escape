@@ -1,13 +1,22 @@
 import { Share } from '@capacitor/share';
 import type { App } from '../app';
-import { cubeLevel, journeyLevel, rushLevel, type LevelPlan, type Mechanic, type ZenSize } from '../core/levels';
+import { cubeLevel, formOf, journeyLevel, KITES, rushLevel, type LevelPlan, type Mechanic, type ZenSize } from '../core/levels';
+import type { Hit } from '../data/forms';
 import { locale, plural, t, type TextKey } from '../data/i18n';
 import { award } from '../game/progress';
-import { KITES, Session, type Outcome } from '../game/session';
+import { Session, type Outcome } from '../game/session';
+import { ads } from '../platform/ads';
 import { audio } from '../platform/audio';
 import { persist, save } from '../platform/save';
 import { arrowButton, button, coin, h, icon, kite, mmss, type IconName } from './dom';
-import { settingsSheet } from './screens';
+import { formIcon, settingsSheet, vivid } from './screens';
+
+/** Drawn at the point of impact. */
+const MARKS: Partial<Record<Hit, string>> = {
+  bite: '<svg viewBox="0 0 120 120"><circle class="ring" cx="60" cy="50" r="40"/><g class="fang"><ellipse cx="42" cy="48" rx="8" ry="10"/><path d="M42 54c-5 12-4 26 0 34 4-8 5-22 0-34z"/></g><g class="fang"><ellipse cx="78" cy="48" rx="8" ry="10"/><path d="M78 54c-5 16-4 34 0 44 4-10 5-28 0-44z"/></g></svg>',
+  chomp: '<svg viewBox="0 0 120 120"><g class="jaw up"><path d="M10 50C22 16 98 16 110 50l-12-3-4 13-9-16-6 16-9-19-10 20-10-20-9 19-6-16-9 16-4-13z"/></g><g class="jaw low"><path d="M14 70c12 34 80 34 92 0l-12 3-4-12-8 15-7-15-8 18-7-18-7 18-8-18-7 15-8-15-4 12z"/></g></svg>',
+  nibble: '<svg viewBox="0 0 120 120"><path class="bitten" d="M26 54a12 12 0 0 1 21-10 13 13 0 0 1 25 0 12 12 0 0 1 22 10c-8 10-20 15-34 15S34 64 26 54z"/></svg>',
+};
 
 export interface PlayOptions { resume?: boolean; key?: string; zen?: ZenSize }
 
@@ -65,10 +74,10 @@ export function playScreen(app: App, plan: LevelPlan, opts: PlayOptions): HTMLEl
     }
   };
   const paintKites = () => {
-    lives.setAttribute('aria-label', `${session.lives}/${KITES}`);
-    lives.replaceChildren(...Array.from({ length: KITES }, (_, i) => {
+    lives.setAttribute('aria-label', `${session.lives}/${plan.lives}`);
+    lives.replaceChildren(...Array.from({ length: plan.lives }, (_, i) => {
       const k = kite();
-      if (i < KITES - session.lives) k.classList.add('gone');
+      if (i < plan.lives - session.lives) k.classList.add('gone');
       return k;
     }));
   };
@@ -97,6 +106,7 @@ export function playScreen(app: App, plan: LevelPlan, opts: PlayOptions): HTMLEl
       }
       paintKites();
     },
+    onHit: (hit, x, y) => mark(hit, x, y),
     onCombo: (n) => {
       const word = t(n >= 15 ? 'cheer3' : n >= 10 ? 'cheer2' : 'cheer1');
       cheer.replaceChildren(h('div', null, word, h('small', null, `×${n}`)));
@@ -110,6 +120,17 @@ export function playScreen(app: App, plan: LevelPlan, opts: PlayOptions): HTMLEl
     },
   }, key, resume, undefined, opts.zen);
 
+  /** Leave a mark where the wrong tap landed: fangs, jaws, scorch. */
+  const mark = (hit: Hit, x: number, y: number) => {
+    const art = MARKS[hit];
+    if (!art) return;
+    const wound = h(`div.wound.${hit}`, { style: `left:${x}px;top:${y}px`, 'aria-hidden': 'true' });
+    wound.innerHTML = art;
+    const haze = h(`div.haze.${hit}`, { 'aria-hidden': 'true' });
+    el.append(haze, wound);
+    setTimeout(() => { wound.remove(); haze.remove(); }, 1500);
+  };
+
   const restart = () => {
     save.resume = null;
     app.play(rush ? rushLevel(0, Math.floor(Math.random() * 1e6)) : plan, { ...opts, resume: false });
@@ -118,11 +139,28 @@ export function playScreen(app: App, plan: LevelPlan, opts: PlayOptions): HTMLEl
 
   const finish = (o: Outcome) => {
     const reward = award(o, key);
+    ads.cleared();
     app.sheet(rush ? rushResult(o, reward.coins, reward.record) : winSheet(o, reward.coins), 'clear');
     reward.badges.forEach((b, i) => setTimeout(() => {
       app.toast(t('newBadge', { name: t(`badge_${b.id}` as TextKey) }));
       audio.coin();
     }, 1100 + i * 2500));
+  };
+
+  /** Leave a result sheet, past an ad if one is due. */
+  const moveOn = (go: () => void) => {
+    app.closeSheet();
+    void ads.between(save.level).catch(() => {}).then(go);
+  };
+  /** A button that pays out after a rewarded ad. Only there while ads are on. */
+  const adButton = (label: string, give: () => void) => {
+    if (!ads.on) return null;
+    const b = button('plain', label, async () => {
+      if (b.disabled || !(await app.watchAd())) return;
+      b.disabled = true;
+      give();
+    }, icon('film'), label);
+    return b;
   };
 
   const fact = (value: string | number, label: string, money = false) => h('div', null, h('b', null, money ? coin() : null, value), label);
@@ -140,37 +178,48 @@ export function playScreen(app: App, plan: LevelPlan, opts: PlayOptions): HTMLEl
 
   function winSheet(o: Outcome, coins: number): HTMLElement {
     const [label, go] = onward(o);
-    const row = h('div.kites', { 'aria-label': `${o.lives}/${KITES}` }, ...Array.from({ length: KITES }, (_, i) => {
+    const row = h('div.kites', { 'aria-label': `${o.stars}/${KITES}` }, ...Array.from({ length: KITES }, (_, i) => {
       const k = kite();
       // Fill the middle first, so one kite left still looks deliberate.
-      if ([1, 0, 2].indexOf(i) >= o.lives) k.classList.add('gone');
+      if ([1, 0, 2].indexOf(i) >= o.stars) k.classList.add('gone');
       return k;
     }));
     const what = titleOf(o.plan);
+    const earned = fact(`+${coins}`, t('coins'), true);
+    const double = coins >= 10 ? adButton(t('doubleAd'), () => {
+      save.coins += coins;
+      persist();
+      audio.coin();
+      earned.replaceWith(fact(`+${coins * 2}`, t('coins'), true));
+      app.toast(t('doubled'));
+    }) : null;
     return h('div.sheet.panel.result', null, plan.mode === 'zen' ? null : row,
-      h('h2', null, o.mistakes === 0 && plan.mode !== 'zen' ? t('winPerfect') : t('win')),
-      h('div.facts', null, fact(mmss(o.time), t('time')), fact(o.bestCombo, t('combo')), fact(`+${coins}`, t('coins'), true)),
-      h('div.stack', null, arrowButton(label, () => { app.closeSheet(); go(); }),
+      h('h2', null, plan.theme === 'danger' ? t('winDanger') : o.mistakes === 0 && plan.mode !== 'zen' ? t('winPerfect') : t('win')),
+      h('div.facts', null, fact(mmss(o.time), t('time')), fact(o.bestCombo, t('combo')), earned),
+      h('div.stack', null, arrowButton(label, () => moveOn(go)), double,
         h('div.pair', null,
-          button('plain', t('home'), () => { app.closeSheet(); app.home(); }, icon('home'), t('home')),
+          button('plain', t('home'), () => moveOn(() => app.home()), icon('home'), t('home')),
           button('plain', t('share'), () => share(t('shareText', { what, time: mmss(o.time), m: o.mistakes })), icon('share'), t('share')))));
   }
 
   function loseSheet(o: Outcome): HTMLElement {
     const afford = save.coins >= REVIVE_PRICE;
-    const revive = button('plain.solid', `${t('revive')} ${REVIVE_PRICE}`, () => {
-      save.coins -= REVIVE_PRICE;
-      persist();
+    const back = () => {
       app.closeSheet();
       session.revive();
       measure();
       paintKites();
+    };
+    const revive = button('plain.solid', `${t('revive')} ${REVIVE_PRICE}`, () => {
+      save.coins -= REVIVE_PRICE;
+      persist();
+      back();
     }, t('revive'), coin(), REVIVE_PRICE);
     revive.disabled = !afford;
     return h('div.sheet.panel.result', null,
-      h('div.kites', null, ...[0, 1, 2].map(() => { const k = kite(); k.classList.add('gone'); return k; })),
+      h('div.kites', null, ...Array.from({ length: plan.lives }, () => { const k = kite(); k.classList.add('gone'); return k; })),
       h('h2', null, t('lose')), h('p', { style: 'margin-inline:auto' }, plural(o.left, 'loseBody1', 'loseBody')),
-      h('div.stack', null, revive, h('div.pair', null,
+      h('div.stack', null, revive, adButton(t('reviveAd'), back), h('div.pair', null,
         button('plain', t('retry'), () => { app.closeSheet(); restart(); }, icon('retry'), t('retry')),
         button('plain', t('home'), () => { app.closeSheet(); app.home(); }, icon('home'), t('home')))));
   }
@@ -180,8 +229,8 @@ export function playScreen(app: App, plan: LevelPlan, opts: PlayOptions): HTMLEl
     return h('div.sheet.panel.result', null,
       h('h2', null, record && o.score > 0 ? t('rushRecord') : t('rushOver')), h('div.score', null, o.score), h('p', { style: 'margin-inline:auto' }, t('rushScore')),
       h('div.facts', null, fact(o.boards, t('boards')), fact(o.bestCombo, t('combo')), fact(`+${coins}`, t('coins'), true)),
-      h('div.stack', null, arrowButton(t('rushAgain'), () => { app.closeSheet(); restart(); }),
-        button('plain', t('home'), () => { app.closeSheet(); app.home(); }, icon('home'), t('home'))));
+      h('div.stack', null, arrowButton(t('rushAgain'), () => moveOn(restart)),
+        button('plain', t('home'), () => moveOn(() => app.home()), icon('home'), t('home'))));
   }
 
   const share = async (text: string) => {
@@ -200,22 +249,46 @@ export function playScreen(app: App, plan: LevelPlan, opts: PlayOptions): HTMLEl
   paintKites();
   measure();
   app.stage.onMoved = (away) => recenter.classList.toggle('show', away);
-  app.current = {
-    pause: (on) => { session.paused = on; },
+  const live = {
+    pause: (on: boolean) => { session.paused = on; },
     dispose: () => session.dispose(),
     retext: () => paint(),
   };
+  app.current = live;
 
   if (plan.mode === 'journey' && plan.number === 1 && !resume) setTimeout(() => session.point(), 1500);
-  const intro = plan.intro;
-  if (intro && !save.seen.includes(intro)) {
-    setTimeout(() => app.sheet(h('div.sheet.panel', null,
-      h('div.big-icon', null, icon(INTRO_ICON[intro])), h('h2', null, t(`introTitle_${intro}` as TextKey)), h('p', null, t(`intro_${intro}` as TextKey)),
+  /** Things to say before play starts, one sheet after another. */
+  const notes: (() => HTMLElement)[] = [];
+  const noted = (id: (typeof save.seen)[number], picture: () => HTMLElement, title: string, text: string) => {
+    if (save.seen.includes(id)) return;
+    notes.push(() => h('div.sheet.panel', null, picture(), h('h2', null, title), h('p', null, text),
       h('div.stack', null, button('plain.solid', t('gotIt'), () => {
-        save.seen.push(intro);
+        save.seen.push(id);
         persist();
-        app.closeSheet();
-      }, t('gotIt'))))), 900);
+        nextNote();
+      }, t('gotIt')))));
+  };
+  const nextNote = () => {
+    const make = notes.shift();
+    if (make) app.sheet(make(), 'normal');
+    else app.closeSheet();
+  };
+  if (plan.mode === 'journey' && !resume) {
+    const form = formOf(plan.number);
+    if (save.form === 'auto' && form !== 'arrow') noted(`form-${form}`, () => h('div.portrait', null, formIcon(form, vivid(Session.theme(plan)))), t(`formTitle_${form}` as TextKey), t(`formBody_${form}` as TextKey));
+    if (plan.theme === 'danger') {
+      const deadly = plan.rating === 'deadly';
+      notes.push(() => {
+        audio.danger();
+        return h(deadly ? 'div.sheet.panel.warn.most' : 'div.sheet.panel.warn', null,
+          h('div.big-icon', null, icon('skull')), h('h2', null, t(deadly ? 'deadlyTitle' : 'dangerTitle')), h('p', null, t(deadly ? 'deadlyBody' : 'dangerBody')),
+          h('div.stack', null, button('plain.solid', t('face'), nextNote, t('face')),
+            button('plain', t('notNow'), () => { app.closeSheet(); app.home(); }, t('notNow'))));
+      });
+    }
   }
+  const { intro } = plan;
+  if (intro) noted(intro, () => h('div.big-icon', null, icon(INTRO_ICON[intro])), t(`introTitle_${intro}` as TextKey), t(`intro_${intro}` as TextKey));
+  if (notes.length) setTimeout(() => { if (app.current === live) nextNote(); }, 900);
   return el;
 }
